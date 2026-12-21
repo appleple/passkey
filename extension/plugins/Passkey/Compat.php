@@ -18,6 +18,14 @@ use Acms\Services\Facades\Login;
  * | セッション生成   | generateSession($uid)           | generateSession($user)    |
  * | ログイン可能権限 | Login::getAdminLoginAuth()      | なし（制限なし）          |
  * | ログイン判定     | Login::isLoggedIn()             | なし（SUID で判定）       |
+ *
+ * バージョンの境目が 3.1 ではない差分もここで吸収する。
+ *
+ * | 項目                 | 差分                                                         |
+ * |----------------------|--------------------------------------------------------------|
+ * | DB::query() の引数   | 3.2.0 - 3.2.10 は配列のみ。3.1 以前は文字列のみ → rawSql()   |
+ * | 403 応答             | die403() は 3.0.48 で追加 → forbidden()                      |
+ * | 設置ディレクトリ     | サブディレクトリ設置では URL に DIR_OFFSET が付く → bundleUrl() |
  */
 class Compat
 {
@@ -254,5 +262,69 @@ class Compat
         }
         $cookie = Field::singleton('cookie');
         return $cookie->get('acms_config_login_terminal_restriction') === sha1('permission' . UA);
+    }
+
+    /**
+     * 手書きの SQL 文字列を、その本体の DB::query() が受け付ける形式にして返す。
+     *
+     * Ver. 3.2.0 で SQL ヘルパーがプリペアドステートメントに対応し、DB::query() は
+     * ['sql' => ..., 'params' => ...] の配列を受け取るようになった。3.2.0 - 3.2.10 は文字列を渡すと
+     * InvalidArgumentException('Invalid SQL format') になる（3.2.11 以降は文字列も受け付ける）。
+     * 3.1 以前は逆に文字列しか受け付けない。
+     *
+     * バージョン番号ではなく、SQL ビルダーの get() が返す型で判定する
+     * （ビルダーが返す形式は、その本体の DB::query() が必ず受け付ける）。
+     *
+     * @param string $sql
+     * @return string|array{sql: string, params: array<int, mixed>}
+     */
+    public static function rawSql(string $sql)
+    {
+        static $useArray = null;
+        if ($useArray === null) {
+            $useArray = is_array(\SQL::newSelect('user')->get(dsn()));
+        }
+        return $useArray ? ['sql' => $sql, 'params' => []] : $sql;
+    }
+
+    /**
+     * 同梱 JS（bundle/）の URL を、CMS の設置場所に合わせて返す（末尾スラッシュ付き）。
+     *
+     * CMS をサブディレクトリ（例: /media/）に設置していると、サイトルート基準の
+     * "/extension/plugins/..." では 404 になる。本体が算出する DIR_OFFSET
+     * （ルート設置なら空、サブディレクトリなら "media/" など）を前置する。
+     *
+     * 管理画面のテンプレート（template/admin/*.html）は本体のテンプレートエンジンがパスを
+     * 解決するため不要。Hook がレスポンスへ直接差し込む HTML だけが対象。
+     *
+     * @param string|null $dirOffset 省略時は本体の DIR_OFFSET を使う
+     * @return string
+     */
+    public static function bundleUrl(?string $dirOffset = null): string
+    {
+        if ($dirOffset === null) {
+            $dirOffset = defined('DIR_OFFSET') ? (string)DIR_OFFSET : '';
+        }
+        $dirOffset = trim($dirOffset, '/');
+        $pluginDir = trim(defined('PLUGIN_DIR') ? (string)PLUGIN_DIR : 'extension/plugins', '/');
+
+        return '/' . ($dirOffset !== '' ? $dirOffset . '/' : '') . $pluginDir . '/Passkey/bundle/';
+    }
+
+    /**
+     * 403 を返して終了する。
+     * 本体の die403() は Ver. 3.0.48 で追加されたため、それ以前では自前で応答する。
+     *
+     * @return void
+     */
+    public static function forbidden(): void
+    {
+        if (function_exists('die403')) {
+            die403();
+        }
+        if (!headers_sent()) {
+            http_response_code(403);
+        }
+        die('403 Forbidden');
     }
 }

@@ -80,6 +80,13 @@ class Hook
         if ($snippet === false || $snippet === '') {
             return;
         }
+        // この HTML は本体のテンプレートエンジンを通らないため、JS の URL を
+        // CMS の設置場所（サブディレクトリ設置など）に合わせてここで確定させる
+        $snippet = str_replace(
+            '{{PASSKEY_BUNDLE_URL}}',
+            htmlspecialchars(Compat::bundleUrl(), ENT_QUOTES),
+            $snippet
+        );
         $res = substr($res, 0, $pos) . $snippet . "\n" . substr($res, $pos);
     }
 
