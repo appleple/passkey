@@ -45,6 +45,15 @@ final class CompatTest extends TestCase
     }
 
     #[Test]
+    public function Loginサービスにあるメソッドだけを呼び出し可能と判定する(): void
+    {
+        // 3.1 の前半はファサードが未定義メソッドの呼び出しで例外を投げず null を返すため、
+        // 例外に頼らず、サービスの実体にメソッドがあるかで判定する。
+        $this->assertTrue(Compat::loginServiceHas('getAdminLoginAuth'));
+        $this->assertFalse(Compat::loginServiceHas('noSuchMethodForPasskeyTest'));
+    }
+
+    #[Test]
     public function パスキーログインボタンの差し込み位置の候補は目印と挿入方法を持つ(): void
     {
         $anchors = Compat::loginButtonAnchors();

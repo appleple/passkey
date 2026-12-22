@@ -26,6 +26,7 @@ use Acms\Services\Facades\Login;
  * | DB::query() の引数   | 3.2 以降は配列、3.1 以前は文字列 → rawSql()                  |
  * | 403 応答             | die403() は 3.0.48 で追加 → forbidden()                      |
  * | 設置ディレクトリ     | サブディレクトリ設置では URL に DIR_OFFSET が付く → bundleUrl() |
+ * | Login サービスの API | IP 制限・ログイン経路の判定は版で名前や有無が違う → loginServiceHas() |
  */
 class Compat
 {
@@ -191,14 +192,14 @@ class Compat
     /**
      * 現在のブログ・URL がログインページとして正当か（POST の経路チェック用）。
      *
-     * Login::canLoginPage() は 3.1 以降の API。3.0 には無いため素通しする
+     * Login::canLoginPage() が無い本体（3.0 / 3.1 と 3.2 の前半）では素通しする
      * （呼び出し側では後続のログイン状態チェックが継続する）。
      *
      * @return bool
      */
     public static function isValidLoginRoute(): bool
     {
-        if (self::isLegacy()) {
+        if (self::isLegacy() || !self::loginServiceHas('canLoginPage')) {
             return true;
         }
         try {
@@ -209,10 +210,34 @@ class Compat
     }
 
     /**
+     * 本体の Login サービスが指定のメソッドを持つか。
+     *
+     * ファサード（Login::xxx()）は __callStatic で動的に解決するため method_exists() が使えない。
+     * また Ver. 3.1 の前半のファサードは、未定義メソッドを呼んでも例外を投げず null を返す。
+     * 例外の有無では判定できないので、サービスの実体を調べる。
+     *
+     * @param string $method
+     * @return bool
+     */
+    public static function loginServiceHas(string $method): bool
+    {
+        try {
+            return is_callable([\App::make('login'), $method]);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * 現在の IP からログインが許可されているか。
      *
      * 管理ログイン用の IP 制限は 3.1 以降の機能で、3.0 には存在しない。
      * 3.0 では制限そのものが無いため常に許可する（塞ぐべき抜け道が無い）。
+     *
+     * 判定の API は本体のバージョンで名前が違う。パスワードログインと同じ判定を使う
+     * （省略すると IP 制限の抜け道になる）。
+     *   - canAccessAdminLoginFromCurrentIp() … 新しい 3.1 / 3.2
+     *   - accessRestricted(true)             … それ以前の 3.1 / 3.2（許可なら true）
      *
      * @return bool
      */
@@ -222,10 +247,16 @@ class Compat
             return true;
         }
         try {
-            return (bool)Login::canAccessAdminLoginFromCurrentIp();
+            if (self::loginServiceHas('canAccessAdminLoginFromCurrentIp')) {
+                return (bool)Login::canAccessAdminLoginFromCurrentIp();
+            }
+            if (self::loginServiceHas('accessRestricted')) {
+                return (bool)Login::accessRestricted(true);
+            }
         } catch (\Throwable $e) {
-            return true; // 本体に判定が無ければ制限なしとみなす
+            // 判定中に失敗した場合は、下の「制限なし」に倒す
         }
+        return true; // 本体に判定が無ければ制限なしとみなす
     }
 
     /**
