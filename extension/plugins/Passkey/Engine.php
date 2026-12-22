@@ -153,7 +153,7 @@ class Engine
         $sql->addInsert('passkey_created_at', date('Y-m-d H:i:s', REQUEST_TIME));
         DB::query($sql->get(dsn()), 'exec');
 
-        $insertId = (int)DB::query('SELECT LAST_INSERT_ID()', 'one');
+        $insertId = (int)DB::query(Compat::rawSql('SELECT LAST_INSERT_ID()'), 'one');
 
         return [
             'passkey_id' => $insertId,

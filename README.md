@@ -123,6 +123,22 @@ define('HOOK_ENABLE', 1);
 
 [extension/plugins/Passkey/SPEC.md](./extension/plugins/Passkey/SPEC.md) を参照してください。アーキテクチャ、認証フロー（シーケンス図付き）、DB スキーマ、エンドポイント、セキュリティ、本体組み込み時の設計提案を記載しています。
 
+## テスト（開発者向け）
+
+[ablogcms/testing-framework](https://developer.a-blogcms.jp/document/develop_apps/plugin-testing.html) を使った PHPUnit のテストを `tests/phpunit/` に置いています。a-blog cms 本体（Ver. 3.2 系）と PHP 8.1 以上がある環境（Docker コンテナなど）で実行します。
+
+```bash
+composer install                 # 開発用の依存をインストール（初回）
+vendor/bin/acms-create-database  # テスト用 DB のテーブルを作成（初回）
+vendor/bin/phpunit               # テストを実行
+```
+
+- 本体のルートは環境変数 `ACMS_ROOT`（既定は `/var/www/html`）、テスト用 DB の接続情報は `ACMS_DB_HOST` / `ACMS_DB_NAME` / `ACMS_DB_USER` / `ACMS_DB_PASS` で渡します。
+- テストは passkey テーブルの作成と削除を行います。**必ずテスト専用の DB を指定してください**（既に passkey テーブルがある DB では、インストールのテストはスキップされます）。
+- テスト基盤が Ver. 3.2 系向けのため、Ver. 3.0 / 3.1 系での動作は自動テストの対象外です。
+- テスト関連のファイルは配布用 zip（`build-package.sh`）には含まれません。
+- GitHub Actions（`.github/workflows/test.yml`）が、`main` への push とプルリクエストで a-blog cms 3.2 / PHP 8.1 - 8.5 の組み合わせを実行します。
+
 ## ライセンス
 
 MIT

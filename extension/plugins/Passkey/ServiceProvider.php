@@ -268,7 +268,7 @@ class ServiceProvider extends ACMS_App
         foreach ($tbs as $tb) {
             if (dbTableExists($tb)) {
                 $q = 'DROP TABLE ' . DB_PREFIX . $tb;
-                $DB->query($q, 'exec');
+                $DB->query(Compat::rawSql($q), 'exec');
             }
         }
     }
@@ -300,7 +300,7 @@ class ServiceProvider extends ACMS_App
         $q = preg_replace('@,(\r\n)$@', '$1', $q);
         $q .= ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;';
 
-        $DB->query($q, 'exec');
+        $DB->query(Compat::rawSql($q), 'exec');
     }
 
     /**

@@ -3,3 +3,8 @@
 Thumbs.db
 *.zip
 Passkey-*/
+
+# Development (tests)
+/vendor
+/phpunit.xml
+.phpunit.cache

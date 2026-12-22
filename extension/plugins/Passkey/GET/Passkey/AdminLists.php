@@ -39,7 +39,8 @@ class AdminLists extends ACMS_GET
         // 本体の拡張アプリ管理やユーザー一覧と同じく管理者専用。
         // 空を返すだけだと管理画面の枠が表示されてしまうため 403 を返す
         if (!Compat::isLoggedIn() || !SUID || !sessionWithAdministration()) {
-            die403();
+            // die403() は Ver. 3.0.48 で追加されたため互換レイヤー経由で呼ぶ
+            Compat::forbidden();
         }
 
         $tpl = new Template($this->tpl, new ACMS_Corrector());

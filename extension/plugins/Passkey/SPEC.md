@@ -404,6 +404,17 @@ PR/Issue にする場合の骨子。プラグイン版コードを namespace 付
 - a-blog cms Ver. 3.0.x - 3.2.x
   - Ver. 3.1 で管理ログイン（`/login/`）と会員サインイン（`/signin/`）が分離され、関連 API が変わった。
     バージョン差は `Compat` クラスに集約している（3.0.67 実機で検証済み）
+  - インストール／アンインストール、パスキーの登録、パスキーでのログイン、台帳の 403 応答を、
+    3.0.0 / 3.0.1 / 3.0.2 / 3.0.5 / 3.0.10 / 3.0.11 / 3.0.47 / 3.1.0 / 3.2.0 / 3.2.10 / 3.2.40 の
+    実機とブラウザ（Chromium の仮想認証器）で確認済み。サブディレクトリ設置は 3.2.10 で確認済み
+  - 管理ログインの IP 制限は、本体のバージョンで判定の API が違う（`accessRestricted()` →
+    `canAccessAdminLoginFromCurrentIp()`）。`Compat::canAccessFromCurrentIp()` が実在する方を呼ぶ。
+    3.1 の前半はファサードが未定義メソッドの呼び出しで例外を投げず null を返すため、
+    例外ではなく `Compat::loginServiceHas()` で有無を判定する
+  - Ver. 3.2 以降の `DB::query()` は `['sql' => ..., 'params' => ...]` の配列を受け取る仕様で、
+    文字列を渡すと `Invalid SQL format` になりうる（3.1 以前は文字列のみ）。
+    手書きの SQL は `Compat::rawSql()` を通して、その本体が受け付ける形式で渡す
+  - `die403()` は Ver. 3.0.48 追加。それ以前でも動くよう `Compat::forbidden()` 経由で呼ぶ
   - 3.0 固有の注意：`HOOK_ENABLE` の既定値が 0 のため 1 への変更が必要。
     また配布パッケージに `setup/.htaccess` が同梱されておらず、インストーラが 403 になる
     （3.2 以降には同梱されている）
@@ -412,6 +423,10 @@ PR/Issue にする場合の骨子。プラグイン版コードを namespace 付
 - PHP 8.0 以上（ext-openssl, ext-mbstring, ext-sodium 推奨）
   - `vendor/composer/platform_check.php` が実行時に `PHP_VERSION_ID >= 80000` を強制する
 - HTTPS 必須（WebAuthn API がブラウザで HTTP を拒否）
+- サブディレクトリ設置（例: `https://example.com/media/`）に対応。
+  ログイン画面へ差し込む HTML は本体のテンプレートエンジンを通らないため、同梱 JS の URL は
+  `Compat::bundleUrl()` が本体の `DIR_OFFSET` から組み立てる（`template/admin-login.html` の `{{PASSKEY_BUNDLE_URL}}`）。
+  管理画面のテンプレート（`template/admin/*.html`）は本体がパスを解決するため対応不要
 - ブラウザは WebAuthn Level 2 対応（最新の Chrome / Safari / Edge / Firefox）
 - 認証器は platform（Touch ID / Face ID / Hello / Android 生体）または roaming（YubiKey 等）
 
