@@ -137,6 +137,7 @@ vendor/bin/phpunit               # テストを実行
 - テストは passkey テーブルの作成と削除を行います。**必ずテスト専用の DB を指定してください**（既に passkey テーブルがある DB では、インストールのテストはスキップされます）。
 - テスト基盤が Ver. 3.2 系向けのため、Ver. 3.0 / 3.1 系での動作は自動テストの対象外です。
 - テスト関連のファイルは配布用 zip（`build-package.sh`）には含まれません。
+- GitHub Actions（`.github/workflows/test.yml`）が、`main` への push とプルリクエストで a-blog cms 3.2 / PHP 8.1 - 8.5 の組み合わせを実行します。
 
 ## ライセンス
 

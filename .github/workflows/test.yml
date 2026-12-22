@@ -1,0 +1,58 @@
+# PHPUnit を a-blog cms 本体同梱の Docker イメージ（appleple/acms）の中で実行する。
+# 本体は /var/www/html にあり、phpunit.xml.dist の ACMS_ROOT の既定値と一致する。
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpunit:
+    name: PHPUnit (a-blog cms ${{ matrix.acms }} / PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # テスト基盤（ablogcms/testing-framework）が対応する 3.2 系のみ。3.0 / 3.1 系は対象外。
+        acms: ['3.2']
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    container:
+      image: appleple/acms:${{ matrix.acms }}-php${{ matrix.php }}
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: acms
+          MYSQL_USER: acms
+          MYSQL_PASSWORD: acms
+          MYSQL_ROOT_PASSWORD: root
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      COMPOSER_ALLOW_SUPERUSER: '1'
+      ACMS_ROOT: /var/www/html
+      # CI 内だけで使うテスト用 DB（上の mysql サービス）の接続情報
+      ACMS_DB_HOST: mysql
+      ACMS_DB_PORT: '3306'
+      ACMS_DB_NAME: acms
+      ACMS_DB_USER: acms
+      ACMS_DB_PASS: acms
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dev dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Create test database tables
+        run: vendor/bin/acms-create-database
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
