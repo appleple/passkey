@@ -13,7 +13,7 @@ use SQL;
 /**
  * 手書きの SQL を DB::query() へ渡す形式の検証。
  *
- * Ver. 3.2.0 - 3.2.10 の DB::query() は ['sql' => ..., 'params' => ...] の配列しか受け付けず、
+ * Ver. 3.2 以降の DB::query() は ['sql' => ..., 'params' => ...] の配列を受け取る仕様で、
  * 文字列を渡すと InvalidArgumentException('Invalid SQL format') でインストールに失敗していた。
  */
 final class RawSqlTest extends DatabaseTestCase
