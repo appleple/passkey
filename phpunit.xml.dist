@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/phpunit/bootstrap.php"
+         colors="true"
+         failOnWarning="true"
+         failOnRisky="true"
+         cacheDirectory=".phpunit.cache">
+    <testsuites>
+        <!-- DB を使わないテスト。 -->
+        <testsuite name="Unit">
+            <directory>tests/phpunit/Unit</directory>
+        </testsuite>
+        <!-- テスト用 DB を使うテスト。テーブルの作成・削除を伴うため、必ずテスト専用の DB で実行する。 -->
+        <testsuite name="Integration">
+            <directory>tests/phpunit/Integration</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory suffix=".php">extension/plugins/Passkey</directory>
+        </include>
+        <exclude>
+            <directory>extension/plugins/Passkey/vendor</directory>
+        </exclude>
+    </source>
+    <php>
+        <!--
+            a-blog cms 本体（Ver. 3.2 系）のルート。appleple/acms イメージではコンテナ内の /var/www/html。
+            別のパスの本体を使う場合は、この .dist をコピーした phpunit.xml（git 無視）か、
+            実行時の環境変数 ACMS_ROOT で上書きする。
+            テスト用 DB の接続情報（ACMS_DB_*）はここに書かず、本体の .env.testing か環境変数で渡す。
+        -->
+        <env name="ACMS_ROOT" value="/var/www/html"/>
+    </php>
+</phpunit>
